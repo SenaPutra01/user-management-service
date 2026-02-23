@@ -10,6 +10,7 @@ import senadev.usermanagement.service.UserService;
 
 import java.util.UUID;
 
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
@@ -26,29 +27,32 @@ public class UserController {
     private final UserService userService;
 
     @PostMapping
-    public ResponseEntity<ApiResponse<String>> create(@RequestBody CreateUserRequest req, Authentication auth) {
+    public ResponseEntity<ApiResponse<String>> create(
+            @Valid @RequestBody CreateUserRequest req,
+            Authentication auth) {
         try {
             userService.create(req, UUID.fromString(auth.getName()));
-            return ResponseEntity.ok(ApiResponse.success("User berhasil dibuat dengan username: " + req.getUserName()));
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(ApiResponse.error("Input tidak valid: " + e.getMessage()));
+            return ResponseEntity.ok(
+                    ApiResponse.success("User berhasil dibuat dengan username: " + req.getUserName()));
         } catch (AccessDeniedException e) {
-            return ResponseEntity.status(403).body(ApiResponse.error("Access denied: " + e.getMessage()));
+            return ResponseEntity.status(403).body(ApiResponse.error(
+                    e.getMessage() != null ? e.getMessage() : "Access denied"));
         } catch (RuntimeException e) {
-            return ResponseEntity.status(500).body(ApiResponse.error("Gagal membuat user: " + e.getMessage()));
+            return ResponseEntity.status(500).body(ApiResponse.error(
+                    "Gagal membuat user: " + e.getMessage()));
         }
     }
 
     @PutMapping("/password")
-    public ResponseEntity<ApiResponse<String>> updatePassword(@RequestBody UpdatePasswordRequest req,
+    public ResponseEntity<ApiResponse<String>> updatePassword(
+            @Valid @RequestBody UpdatePasswordRequest req,
             Authentication auth) {
         try {
             userService.updatePassword(UUID.fromString(auth.getName()), req);
             return ResponseEntity.ok(ApiResponse.success("Password berhasil diupdate"));
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(ApiResponse.error("Gagal update password: " + e.getMessage()));
         } catch (RuntimeException e) {
-            return ResponseEntity.status(500).body(ApiResponse.error("Gagal update password: " + e.getMessage()));
+            return ResponseEntity.status(500).body(ApiResponse.error(
+                    "Gagal update password: " + e.getMessage()));
         }
     }
 }
